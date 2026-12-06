@@ -23,3 +23,11 @@ export function urlsInOrder(
 ): string[] {
   return paths.flatMap(p => (byPath[p] ? [byPath[p]] : []))
 }
+
+/** Distinct `paths` that have no URL in `byPath` yet, in first-seen order. */
+export function unsignedPaths(
+  paths: string[],
+  byPath: Record<string, string>,
+): string[] {
+  return [...new Set(paths)].filter(p => !byPath[p])
+}
