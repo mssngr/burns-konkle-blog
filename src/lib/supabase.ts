@@ -86,8 +86,9 @@ export async function signedPhotoUrlMap(
   paths: string[],
 ): Promise<Record<string, string>> {
   if (!paths.length) return {}
-  const { data } = await supabase.storage
+  const { data, error } = await supabase.storage
     .from(bucket)
     .createSignedUrls(paths, PHOTO_URL_SECONDS)
+  if (error) throw new AppError(errorMessage(error))
   return urlsByPath(data)
 }

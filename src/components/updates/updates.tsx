@@ -77,20 +77,32 @@ const PAGE = 10
 const BUCKET = 'updates'
 
 /** Signed URLs for update photos (the bucket is private), loaded after render. */
-function usePhotoUrls(paths: string[]): Record<string, string> {
+function usePhotoUrls(paths: string[]): {
+  byPath: Record<string, string>
+  failed: boolean
+} {
   const [byPath, setByPath] = useState<Record<string, string>>({})
+  const [failed, setFailed] = useState(false)
   const key = paths.join('|')
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
   useEffect(() => {
     let live = true
     signedPhotoUrlMap(BUCKET, paths)
-      .then(m => live && setByPath(m))
-      .catch(() => live && setByPath({}))
+      .then(m => {
+        if (!live) return
+        setByPath(m)
+        setFailed(false)
+      })
+      .catch(() => {
+        if (!live) return
+        setByPath({})
+        setFailed(true)
+      })
     return () => {
       live = false
     }
   }, [key])
-  return byPath
+  return { byPath, failed }
 }
 
 // --------------------------------------------------------------- helpers
@@ -296,7 +308,7 @@ function PostCard({
         ? 'Guessing game'
         : null
 
-  const photoUrls = usePhotoUrls(post.photos)
+  const photos = usePhotoUrls(post.photos)
 
   async function remove() {
     if (!(await confirm.ask('Delete this post? This can’t be undone.'))) return
@@ -327,9 +339,12 @@ function PostCard({
       </header>
       <Paragraphs text={post.body} />
       <PhotoGrid
-        urls={urlsInOrder(post.photos, photoUrls)}
+        urls={urlsInOrder(post.photos, photos.byPath)}
         alt={post.title || `Update from ${personName(post.author)}`}
       />
+      {photos.failed && (
+        <p class="ff-error">Photos couldn’t load. Try refreshing the page.</p>
+      )}
       {post.kind === 'poll' && post.game && (
         <Poll
           post={post}
@@ -694,7 +709,7 @@ function Composer({
   const [title, setTitle] = useState(post?.title ?? '')
   const [body, setBody] = useState(post?.body ?? '')
   const [kept, setKept] = useState<string[]>(post?.photos ?? [])
-  const keptUrls = usePhotoUrls(post?.photos ?? [])
+  const keptPhotos = usePhotoUrls(post?.photos ?? [])
   const [files, setFiles] = useState<File[]>([])
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [question, setQuestion] = useState(post?.game?.question ?? '')
@@ -914,12 +929,17 @@ function Composer({
           onFiles={setFiles}
           max={20}
           existing={kept.flatMap(p =>
-            keptUrls[p] ? [{ key: p, url: keptUrls[p] }] : [],
+            keptPhotos.byPath[p] ? [{ key: p, url: keptPhotos.byPath[p] }] : [],
           )}
           onRemoveExisting={k => setKept(ks => ks.filter(x => x !== k))}
           onError={setPhotoError}
         />
         {photoError && <span class="ff-error">{photoError}</span>}
+        {keptPhotos.failed && (
+          <span class="ff-error">
+            Current photos couldn’t load, but they’re still kept.
+          </span>
+        )}
       </div>
 
       <ErrorText error={save.error} />

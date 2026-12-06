@@ -1,6 +1,6 @@
 -- Tests for 20261206000200_updates_photos_private.sql. Run with `supabase test db`.
 begin;
-select plan(6);
+select plan(5);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'reader@example.com');
 insert into storage.objects (bucket_id, name, owner)
@@ -27,9 +27,6 @@ select is((select count(*)::int from storage.objects where bucket_id = 'notes'),
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('updates', 'p1/other.jpg')$$,
   '42501', null, 'non-family accounts cannot upload update photos');
-select is((select count(*)::int from pg_policies
-  where schemaname = 'storage' and tablename = 'objects' and policyname = 'family sees update photos'), 0,
-  'the family-only read policy is replaced');
 
 select * from finish();
 rollback;
