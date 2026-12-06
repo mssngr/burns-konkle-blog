@@ -23,7 +23,6 @@ import { ClockInput, IntInput, Section } from './fields'
 
 const KEYS = [
   'visiting_hours',
-  'blackout',
   'cutoff_hours',
   'weekly_cap',
   'incomplete_reminder_hours',
@@ -38,9 +37,6 @@ const KEYS = [
 interface Hours {
   start: string
   end: string
-}
-interface Blackout extends Hours {
-  message: string
 }
 
 const NUMBERS: [key: string, label: string, hint: string, min: number][] = [
@@ -84,19 +80,10 @@ const NUMBERS: [key: string, label: string, hint: string, min: number][] = [
 
 function validate(d: SettingsMap) {
   const vh = d.visiting_hours as Hours
-  const bo = d.blackout as Blackout
   if (!isClock(vh.start) || !isClock(vh.end))
     throw new AppError('Please set both visiting hours.')
   if (clockMin(vh.start) >= clockMin(vh.end))
     throw new AppError('Visiting hours must end after they start.')
-  if (!isClock(bo.start) || !isClock(bo.end))
-    throw new AppError('Please set both blackout times.')
-  if (clockMin(bo.start) >= clockMin(bo.end))
-    throw new AppError(
-      'The blackout must end after it starts, within the same day (for example 00:00 to 04:00).',
-    )
-  if (!bo.message.trim())
-    throw new AppError('Please write the blackout message guests see.')
   for (const [key, label, , min] of NUMBERS) {
     const n = d[key]
     if (typeof n !== 'number' || !Number.isInteger(n) || n < min)
@@ -147,7 +134,6 @@ export function GeneralSettings({
   const set = (key: string, value: unknown) =>
     setDraft({ ...draft, [key]: value })
   const vh = draft.visiting_hours as Hours
-  const bo = draft.blackout as Blackout
 
   const onSave = () =>
     save.run(async () => {
@@ -155,7 +141,6 @@ export function GeneralSettings({
         ...draft,
         site_url: String(draft.site_url).trim().replace(/\/+$/, ''),
         photo_notice: String(draft.photo_notice).trim(),
-        blackout: { ...bo, message: bo.message.trim() },
       }
       validate(clean)
       await saveSettings(saved, clean)
@@ -197,45 +182,6 @@ export function GeneralSettings({
             />
           </Field>
         </div>
-      </fieldset>
-
-      <fieldset class="set-fieldset">
-        <legend>Overnight blackout</legend>
-        <p class="small muted">
-          No new requests, sign-ups, or changes between these times. Mountain
-          Time.
-        </p>
-        <div class="set-grid">
-          <Field
-            label="From"
-            hint={isClock(bo.start) ? fmtClock(bo.start) : undefined}
-          >
-            <ClockInput
-              value={bo.start}
-              onChange={v => set('blackout', { ...bo, start: v })}
-            />
-          </Field>
-          <Field
-            label="Until"
-            hint={isClock(bo.end) ? fmtClock(bo.end) : undefined}
-          >
-            <ClockInput
-              value={bo.end}
-              onChange={v => set('blackout', { ...bo, end: v })}
-            />
-          </Field>
-        </div>
-        <Field label="Message guests see during the blackout">
-          <TextArea
-            value={bo.message}
-            onInput={(e: Event) =>
-              set('blackout', {
-                ...bo,
-                message: (e.currentTarget as HTMLTextAreaElement).value,
-              })
-            }
-          />
-        </Field>
       </fieldset>
 
       <fieldset class="set-fieldset">
