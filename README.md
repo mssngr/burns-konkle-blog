@@ -4,7 +4,7 @@ A private-by-design site for coordinating visits, meals, help, gifts, and update
 
 ## Modules
 
-Everyone: Home, How this works, Visit calendar, Meal Train, Offer help, Baby registry, Baby & Micala updates, Family & friends notes, House rules.
+Everyone: Home, How this works, Visit calendar, Meal Train, Offer help, Baby registry, Family updates, Family & friends notes, House rules.
 
 Family (signed in with a confirmed email): Dashboard, Visits & blocks, Meal Train, Family schedule, Offers of help, Notes to publish, Visitors & flags. Gabriel and Micala also get Registry thank-yous, Sent emails, Activity log, and Settings.
 

@@ -113,7 +113,11 @@ h4 {
   white-space: nowrap;
 }
 
+/* The !important is load-bearing: many elements set their own `display`
+   (.stack, details cards, the nav scrim...), which would otherwise
+   override the `hidden` attribute. */
 [hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: lets [hidden] beat class-set display */
   display: none !important;
 }
 
