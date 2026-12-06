@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import {
   Paragraphs,
   PhotoGrid,
@@ -7,12 +7,13 @@ import {
   safeName,
 } from '@/components/updates/photos'
 import { type FamilyStatus, isFamily, personName, useAuth } from '@/lib/auth'
+import { urlsInOrder } from '@/lib/signed-urls'
 import {
   AppError,
   errorMessage,
-  publicPhotoUrl,
   query,
   rpc,
+  signedPhotoUrlMap,
   supabase,
 } from '@/lib/supabase'
 import { fmtDateTime, toDate } from '@/lib/time'
@@ -74,6 +75,23 @@ const KINDS: { key: Kind; label: string }[] = [
 
 const PAGE = 10
 const BUCKET = 'updates'
+
+/** Signed URLs for update photos (the bucket is private), loaded after render. */
+function usePhotoUrls(paths: string[]): Record<string, string> {
+  const [byPath, setByPath] = useState<Record<string, string>>({})
+  const key = paths.join('|')
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
+  useEffect(() => {
+    let live = true
+    signedPhotoUrlMap(BUCKET, paths)
+      .then(m => live && setByPath(m))
+      .catch(() => live && setByPath({}))
+    return () => {
+      live = false
+    }
+  }, [key])
+  return byPath
+}
 
 // --------------------------------------------------------------- helpers
 
@@ -278,6 +296,8 @@ function PostCard({
         ? 'Guessing game'
         : null
 
+  const photoUrls = usePhotoUrls(post.photos)
+
   async function remove() {
     if (!(await confirm.ask('Delete this post? This can’t be undone.'))) return
     const ok = await del.run(async () => {
@@ -307,7 +327,7 @@ function PostCard({
       </header>
       <Paragraphs text={post.body} />
       <PhotoGrid
-        urls={post.photos.map(p => publicPhotoUrl(BUCKET, p))}
+        urls={urlsInOrder(post.photos, photoUrls)}
         alt={post.title || `Update from ${personName(post.author)}`}
       />
       {post.kind === 'poll' && post.game && (
@@ -674,6 +694,7 @@ function Composer({
   const [title, setTitle] = useState(post?.title ?? '')
   const [body, setBody] = useState(post?.body ?? '')
   const [kept, setKept] = useState<string[]>(post?.photos ?? [])
+  const keptUrls = usePhotoUrls(post?.photos ?? [])
   const [files, setFiles] = useState<File[]>([])
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [question, setQuestion] = useState(post?.game?.question ?? '')
@@ -892,7 +913,9 @@ function Composer({
           files={files}
           onFiles={setFiles}
           max={20}
-          existing={kept.map(p => ({ key: p, url: publicPhotoUrl(BUCKET, p) }))}
+          existing={kept.flatMap(p =>
+            keptUrls[p] ? [{ key: p, url: keptUrls[p] }] : [],
+          )}
           onRemoveExisting={k => setKept(ks => ks.filter(x => x !== k))}
           onError={setPhotoError}
         />

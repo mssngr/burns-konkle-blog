@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { urlsByPath } from '@/lib/signed-urls'
 
 // Local defaults are the Supabase CLI's well-known development values (not secrets).
 const LOCAL_URL = 'http://127.0.0.1:54321'
@@ -64,10 +65,6 @@ export async function query<T>(
   return data as T
 }
 
-/** Public URL for a photo in a public bucket (updates). */
-export const publicPhotoUrl = (bucket: string, path: string) =>
-  supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
-
 /** Signed URLs for photos in a private bucket (notes). */
 export async function signedPhotoUrls(
   bucket: string,
@@ -78,4 +75,19 @@ export async function signedPhotoUrls(
     .from(bucket)
     .createSignedUrls(paths, 60 * 60)
   return (data ?? []).map(d => d.signedUrl ?? '').filter(Boolean)
+}
+
+/** How long a signed photo URL stays valid: long enough for a tab left open. */
+const PHOTO_URL_SECONDS = 4 * 60 * 60
+
+/** Signed URLs keyed by storage path, so a failed photo can't shift the others. */
+export async function signedPhotoUrlMap(
+  bucket: string,
+  paths: string[],
+): Promise<Record<string, string>> {
+  if (!paths.length) return {}
+  const { data } = await supabase.storage
+    .from(bucket)
+    .createSignedUrls(paths, PHOTO_URL_SECONDS)
+  return urlsByPath(data)
 }

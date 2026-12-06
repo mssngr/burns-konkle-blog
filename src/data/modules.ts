@@ -39,7 +39,7 @@ export const publicModules: Module[] = [
   {
     key: 'updates',
     href: 'updates/',
-    label: 'Baby & Micala updates',
+    label: 'Family updates',
     icon: 'news',
   },
   {
