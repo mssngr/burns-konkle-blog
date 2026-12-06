@@ -1,4 +1,4 @@
--- Tests for 20261206000200_updates_photos_private.sql. Run with `supabase test db`.
+-- Tests for 20261206000300_updates_photos_private.sql. Run with `supabase test db`.
 begin;
 select plan(5);
 
