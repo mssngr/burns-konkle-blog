@@ -157,9 +157,7 @@ export const stages: Stage[] = [
             id: 'monitors',
             name: 'Baby monitors',
             qty: '2',
-            options: [
-              'eufy Baby Monitor C10 (works without Wi-Fi)',
-            ],
+            options: ['eufy Baby Monitor C10 (works without Wi-Fi)'],
             note: 'Please skip monitors with AI features. App-connected is fine.',
           },
         ],
@@ -226,10 +224,7 @@ export const stages: Stage[] = [
             id: 'portable-pad',
             name: 'Portable changing pads',
             qty: '2',
-            options: [
-              'Itzy Ritzy changing pad',
-              'Skip Hop Pronto',
-            ],
+            options: ['Itzy Ritzy changing pad', 'Skip Hop Pronto'],
             make: 'Quilted cotton pad over a wool puddle pad',
           },
           {
@@ -327,10 +322,7 @@ export const stages: Stage[] = [
             id: 'other-bottles',
             name: 'Other bottles',
             qty: '2–4',
-            options: [
-              'Pura Kiki stainless',
-              'Comotomo silicone',
-            ],
+            options: ['Pura Kiki stainless', 'Comotomo silicone'],
           },
           {
             id: 'formula',
@@ -345,17 +337,12 @@ export const stages: Stage[] = [
             name: 'Bottle washer or dryer',
             qty: '1',
             one: true,
-            options: [
-              'Papablic sterilizer-dryer',
-            ],
+            options: ['Papablic sterilizer-dryer'],
           },
           {
             id: 'bottle-soap',
             name: 'Bottle soap',
-            options: [
-              'Dapple fragrance-free',
-              "Dr. Bronner's Sal Suds",
-            ],
+            options: ['Dapple fragrance-free', "Dr. Bronner's Sal Suds"],
           },
           {
             id: 'brushes',
@@ -454,10 +441,7 @@ export const stages: Stage[] = [
             id: 'zip-footies',
             name: 'Two-way zip footies',
             qty: '6 newborn + 6 0–3 mo',
-            options: [
-              "Burt's Bees Baby organic",
-              'Colored Organics',
-            ],
+            options: ["Burt's Bees Baby organic", 'Colored Organics'],
           },
           {
             id: 'kimono-tops',
@@ -593,9 +577,7 @@ export const stages: Stage[] = [
           {
             id: 'pump',
             name: 'Breast pump',
-            options: [
-              'Spectra S1 Plus or S2 Plus',
-            ],
+            options: ['Spectra S1 Plus or S2 Plus'],
             note: 'Insurance usually covers one pump.',
           },
         ],
@@ -758,10 +740,7 @@ export const stages: Stage[] = [
           {
             id: 'spoons-cup',
             name: 'First spoons and open cup',
-            options: [
-              'Avanchy bamboo and silicone spoons',
-              'ezpz Tiny Cup',
-            ],
+            options: ['Avanchy bamboo and silicone spoons', 'ezpz Tiny Cup'],
           },
           {
             id: 'milk-storage',
@@ -780,10 +759,7 @@ export const stages: Stage[] = [
             id: 'bigger-clothes',
             name: '3–6 and 6–9 month clothes',
             qty: '8–10 each',
-            options: [
-              "Burt's Bees Baby organic",
-              'Colored Organics',
-            ],
+            options: ["Burt's Bees Baby organic", 'Colored Organics'],
             make: 'Hand-knit wool longies',
           },
           {
@@ -834,9 +810,7 @@ export const stages: Stage[] = [
             name: 'Insulated milk cooler bag',
             qty: '1',
             one: true,
-            options: [
-              'Medela or Lansinoh cooler with ice pack',
-            ],
+            options: ['Medela or Lansinoh cooler with ice pack'],
           },
           {
             id: 'work-tops',
