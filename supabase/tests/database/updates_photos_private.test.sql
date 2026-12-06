@@ -48,8 +48,10 @@ select set_config('request.jwt.claims',
 select throws_ok(
   $$insert into storage.objects (bucket_id, name) values ('updates', 'p1/unconfirmed.jpg')$$,
   '42501', null, 'unconfirmed family members cannot upload update photos');
-select is(
-  (select count(*)::int from (delete from storage.objects where bucket_id = 'updates' and name = 'p1/photo.jpg' returning 1) d), 0,
+-- Newer storage versions block direct DELETEs on storage.objects unless this is set.
+select set_config('storage.allow_delete_query', 'true', true);
+select is_empty(
+  $$delete from storage.objects where bucket_id = 'updates' and name = 'p1/photo.jpg' returning 1$$,
   'unconfirmed family members cannot delete update photos');
 
 -- Confirmed family: read, upload and delete.
@@ -62,8 +64,9 @@ select lives_ok(
   'family members can upload update photos');
 select is((select count(*)::int from storage.objects where bucket_id = 'updates' and name = 'p1/family.jpg'), 1,
   'the uploaded update photo is visible to its uploader');
-select is(
-  (select count(*)::int from (delete from storage.objects where bucket_id = 'updates' and name = 'p1/photo.jpg' returning 1) d), 1,
+select results_eq(
+  $$delete from storage.objects where bucket_id = 'updates' and name = 'p1/photo.jpg' returning name$$,
+  $$values ('p1/photo.jpg')$$,
   'family members can delete update photos');
 
 select * from finish();
