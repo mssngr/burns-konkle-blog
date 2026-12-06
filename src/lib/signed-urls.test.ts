@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   photosFailed,
+  stalePaths,
   unsignedPaths,
   urlsByPath,
   urlsInOrder,
@@ -57,5 +58,33 @@ describe('photosFailed', () => {
     expect(photosFailed(true, ['a'], { a: 'u-a' })).toBe(false)
     expect(photosFailed(false, ['a'], {})).toBe(false)
     expect(photosFailed(true, [], {})).toBe(false)
+  })
+})
+
+describe('stalePaths', () => {
+  const TTL = 1000
+  const MARGIN = 100
+  const now = 10_000
+
+  test('includes paths never signed, once each, in order', () => {
+    expect(stalePaths(['b', 'a', 'b'], {}, now, TTL, MARGIN)).toEqual([
+      'b',
+      'a',
+    ])
+  })
+
+  test('leaves fresh URLs alone', () => {
+    expect(stalePaths(['a'], { a: now - 500 }, now, TTL, MARGIN)).toEqual([])
+  })
+
+  test('includes URLs within the margin of expiring, or already expired', () => {
+    const signedAt = { soon: now - 900, gone: now - 5000, fresh: now - 899 }
+    expect(
+      stalePaths(['soon', 'gone', 'fresh'], signedAt, now, TTL, MARGIN),
+    ).toEqual(['soon', 'gone'])
+  })
+
+  test('ignores signed paths that are no longer wanted', () => {
+    expect(stalePaths([], { old: 0 }, now, TTL, MARGIN)).toEqual([])
   })
 })

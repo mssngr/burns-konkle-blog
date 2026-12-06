@@ -78,7 +78,7 @@ export async function signedPhotoUrls(
 }
 
 /** How long a signed photo URL stays valid: long enough for a tab left open. */
-const PHOTO_URL_SECONDS = 4 * 60 * 60
+export const PHOTO_URL_SECONDS = 4 * 60 * 60
 
 /** Signed URLs keyed by storage path, so a failed photo can't shift the others. */
 export async function signedPhotoUrlMap(
