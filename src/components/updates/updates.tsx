@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import {
   Paragraphs,
   PhotoGrid,
@@ -104,7 +104,7 @@ function usePhotoUrls(paths: string[]): PhotoUrls {
   const key = paths.join('|')
 
   // Stable (refs only) so the timer and listener always call the latest logic.
-  const refresh = useRef(() => {
+  const refresh = useCallback(() => {
     const due = stalePaths(
       wanted.current,
       signedAt.current,
@@ -125,7 +125,7 @@ function usePhotoUrls(paths: string[]): PhotoUrls {
       .finally(() => {
         for (const p of due) inFlight.current.delete(p)
       })
-  }).current
+  }, [])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
   useEffect(refresh, [key])
