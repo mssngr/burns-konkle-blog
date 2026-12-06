@@ -22,7 +22,7 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
 
 -- The sign-up flow works at any hour, 3 AM Mountain included: the flow has no
 -- time-of-day gate, so it behaves the same whenever the test runs.
-insert into public.meal_dates (date) values (current_date + 10);
+insert into public.meal_dates (date) values (current_date + 10) on conflict do nothing;
 
 select lives_ok($$select public.create_meal_signup(current_date + 10, 'morning', 'Night Owl', 'owl@example.com', null, true)$$,
   'a meal sign-up can be started at any hour');
