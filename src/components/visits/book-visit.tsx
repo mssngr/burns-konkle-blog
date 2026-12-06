@@ -116,7 +116,6 @@ export function BookVisit() {
   }
   const picked = type ? resolve(type, limits, times) : null
   const step = !type ? 1 : !picked ? 2 : 3
-  const blackout = !!cal.data?.blackout
   const paused = !!cal.data?.paused
   const offerChoices =
     offer.data?.choices.filter(c => c.destination.startsWith('visit:')) ?? []
@@ -154,7 +153,7 @@ export function BookVisit() {
     e.preventDefault()
     if (submitted.current) return
     setTried(true)
-    if (!type || !picked || !contact.consent || blackout) return
+    if (!type || !picked || !contact.consent) return
     submitted.current = true
     const r = await create.run(() =>
       rpc<{ token: string; skipped_rules: boolean }>('create_visit_request', {
@@ -257,7 +256,6 @@ export function BookVisit() {
               ' Trips can start and end at any hour; the calendar shows visiting hours.'}
           </p>
 
-          {blackout && <Notice tone="warn">{s.blackoutMessage}</Notice>}
           {paused && (
             <Notice
               tone="warn"
@@ -358,16 +356,14 @@ export function BookVisit() {
               type="submit"
               variant="primary"
               busy={create.busy || redirecting}
-              disabled={blackout || paused}
+              disabled={paused}
             >
               Save and continue
             </Button>
             <span class="meta">
-              {blackout
-                ? 'Booking is closed from midnight to 4 AM.'
-                : paused
-                  ? 'Booking is paused.'
-                  : 'Next: house rules and questions'}
+              {paused
+                ? 'Booking is paused.'
+                : 'Next: house rules and questions'}
             </span>
           </div>
         </form>
