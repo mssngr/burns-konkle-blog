@@ -1,11 +1,8 @@
 -- Tests for 20261206000100_updates_require_sign_in.sql. Run with `supabase test db`.
 begin;
-select plan(4);
+select plan(5);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'reader@example.com');
-insert into public.family (person, display_name, email, role)
-values ('vincent', 'Vincent', 'family@example.com', 'elevated')
-on conflict (person) do nothing;
 insert into public.posts (id, author, kind, title)
 values ('00000000-0000-0000-0000-0000000000b1', 'vincent', 'message', 'Hello');
 insert into public.posts (id, author, kind, game)
@@ -18,6 +15,10 @@ select is((select count(*)::int from public.posts), 0, 'signed-out visitors see 
 select throws_ok(
   $$select public.answer_post('00000000-0000-0000-0000-0000000000b2', 'abcdefghijklmnop', 'a')$$,
   'P0001', 'Please sign in first', 'signed-out visitors cannot answer a poll');
+
+select throws_ok(
+  $$select public.post_results('00000000-0000-0000-0000-0000000000b2', 'abcdefghijklmnop')$$,
+  'P0001', 'Please sign in first', 'signed-out visitors cannot read poll results');
 
 -- Signed in
 set local role authenticated;
