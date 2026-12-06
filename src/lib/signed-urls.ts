@@ -58,3 +58,19 @@ export function stalePaths(
     return at === undefined || now >= at + ttlMs - marginMs
   })
 }
+
+/**
+ * `paths` minus those never signed that have already failed `maxFailures`
+ * times, so a path that can't be signed stops being retried. Paths that already
+ * have a URL are always kept: a failed refresh must not let a working photo expire.
+ */
+export function withoutExhausted(
+  paths: string[],
+  signedAt: Record<string, number>,
+  failures: Record<string, number>,
+  maxFailures: number,
+): string[] {
+  return paths.filter(
+    p => signedAt[p] !== undefined || (failures[p] ?? 0) < maxFailures,
+  )
+}
