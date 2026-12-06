@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   Paragraphs,
   PhotoGrid,
@@ -7,7 +7,7 @@ import {
   safeName,
 } from '@/components/updates/photos'
 import { type FamilyStatus, isFamily, personName, useAuth } from '@/lib/auth'
-import { urlsInOrder } from '@/lib/signed-urls'
+import { photosFailed, unsignedPaths, urlsInOrder } from '@/lib/signed-urls'
 import {
   AppError,
   errorMessage,
@@ -76,27 +76,36 @@ const KINDS: { key: Kind; label: string }[] = [
 const PAGE = 10
 const BUCKET = 'updates'
 
-/** Signed URLs for update photos (the bucket is private), loaded after render. */
-function usePhotoUrls(paths: string[]): {
+interface PhotoUrls {
   byPath: Record<string, string>
   failed: boolean
-} {
+}
+
+/**
+ * Signed URLs for every photo in the feed (the bucket is private), fetched in
+ * one request per change to the set of paths and only for paths not yet signed.
+ */
+function usePhotoUrls(paths: string[]): PhotoUrls {
   const [byPath, setByPath] = useState<Record<string, string>>({})
   const [failed, setFailed] = useState(false)
+  // Read inside the effect so it sees the latest map without re-running on every
+  // new URL (the effect is keyed by the paths only).
+  const signed = useRef(byPath)
+  signed.current = byPath
   const key = paths.join('|')
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
   useEffect(() => {
+    const missing = unsignedPaths(paths, signed.current)
+    if (!missing.length) return
     let live = true
-    signedPhotoUrlMap(BUCKET, paths)
+    signedPhotoUrlMap(BUCKET, missing)
       .then(m => {
         if (!live) return
-        setByPath(m)
+        setByPath(prev => ({ ...prev, ...m }))
         setFailed(false)
       })
       .catch(() => {
-        if (!live) return
-        setByPath({})
-        setFailed(true)
+        if (live) setFailed(true)
       })
     return () => {
       live = false
@@ -172,6 +181,7 @@ function Feed() {
   const [writing, setWriting] = useState(false)
   const [editing, setEditing] = useState<Post | null>(null)
   const older = useAction()
+  const photos = usePhotoUrls(posts.flatMap(p => p.photos))
 
   const feed = useAsync(async () => {
     const rows = await fetchPosts()
@@ -240,6 +250,7 @@ function Feed() {
             <PostCard
               key={p.id}
               post={p}
+              photos={photos}
               family={family}
               responder={responder}
               onEdit={() => setEditing(p)}
@@ -267,6 +278,7 @@ function Feed() {
         {editing && (
           <Composer
             post={editing}
+            photos={photos}
             onSaved={p => {
               replace(p)
               setEditing(null)
@@ -282,6 +294,7 @@ function Feed() {
 
 function PostCard({
   post,
+  photos,
   family,
   responder,
   onEdit,
@@ -289,6 +302,7 @@ function PostCard({
   onDeleted,
 }: {
   post: Post
+  photos: PhotoUrls
   family: FamilyStatus | null
   responder: string
   onEdit: () => void
@@ -308,7 +322,7 @@ function PostCard({
         ? 'Guessing game'
         : null
 
-  const photos = usePhotoUrls(post.photos)
+  const cardFailed = photosFailed(photos.failed, post.photos, photos.byPath)
 
   async function remove() {
     if (!(await confirm.ask('Delete this post? This can’t be undone.'))) return
@@ -342,7 +356,7 @@ function PostCard({
         urls={urlsInOrder(post.photos, photos.byPath)}
         alt={post.title || `Update from ${personName(post.author)}`}
       />
-      {photos.failed && (
+      {cardFailed && (
         <p class="ff-error">Photos couldn’t load. Try refreshing the page.</p>
       )}
       {post.kind === 'poll' && post.game && (
@@ -700,16 +714,23 @@ function RevealAnswer({
 
 function Composer({
   post,
+  photos,
   onSaved,
 }: {
   post?: Post
+  photos?: PhotoUrls
   onSaved: (p: Post) => void
 }) {
   const [kind, setKind] = useState<Kind>(post?.kind ?? 'message')
   const [title, setTitle] = useState(post?.title ?? '')
   const [body, setBody] = useState(post?.body ?? '')
   const [kept, setKept] = useState<string[]>(post?.photos ?? [])
-  const keptPhotos = usePhotoUrls(post?.photos ?? [])
+  const keptUrls = photos?.byPath ?? {}
+  const keptFailed = photosFailed(
+    !!photos?.failed,
+    post?.photos ?? [],
+    keptUrls,
+  )
   const [files, setFiles] = useState<File[]>([])
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [question, setQuestion] = useState(post?.game?.question ?? '')
@@ -929,13 +950,13 @@ function Composer({
           onFiles={setFiles}
           max={20}
           existing={kept.flatMap(p =>
-            keptPhotos.byPath[p] ? [{ key: p, url: keptPhotos.byPath[p] }] : [],
+            keptUrls[p] ? [{ key: p, url: keptUrls[p] }] : [],
           )}
           onRemoveExisting={k => setKept(ks => ks.filter(x => x !== k))}
           onError={setPhotoError}
         />
         {photoError && <span class="ff-error">{photoError}</span>}
-        {keptPhotos.failed && (
+        {keptFailed && (
           <span class="ff-error">
             Current photos couldn’t load, but they’re still kept.
           </span>
