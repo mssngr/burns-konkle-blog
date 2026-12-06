@@ -31,3 +31,12 @@ export function unsignedPaths(
 ): string[] {
   return [...new Set(paths)].filter(p => !byPath[p])
 }
+
+/** Whether a signing failure left any of these photos without a URL. */
+export function photosFailed(
+  failed: boolean,
+  paths: string[],
+  byPath: Record<string, string>,
+): boolean {
+  return failed && unsignedPaths(paths, byPath).length > 0
+}

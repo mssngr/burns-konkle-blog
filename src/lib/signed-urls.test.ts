@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { unsignedPaths, urlsByPath, urlsInOrder } from '@/lib/signed-urls'
+import {
+  photosFailed,
+  unsignedPaths,
+  urlsByPath,
+  urlsInOrder,
+} from '@/lib/signed-urls'
 
 describe('urlsByPath', () => {
   test('maps each path to its signed URL', () => {
@@ -43,5 +48,14 @@ describe('unsignedPaths', () => {
   test('is empty when everything is signed or there are no paths', () => {
     expect(unsignedPaths(['a'], { a: 'u-a' })).toEqual([])
     expect(unsignedPaths([], {})).toEqual([])
+  })
+})
+
+describe('photosFailed', () => {
+  test('is true only when signing failed and one of the paths has no URL', () => {
+    expect(photosFailed(true, ['a', 'b'], { a: 'u-a' })).toBe(true)
+    expect(photosFailed(true, ['a'], { a: 'u-a' })).toBe(false)
+    expect(photosFailed(false, ['a'], {})).toBe(false)
+    expect(photosFailed(true, [], {})).toBe(false)
   })
 })
