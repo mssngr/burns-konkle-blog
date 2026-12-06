@@ -94,7 +94,6 @@ export interface VisitCalendar {
   from: string
   to: string
   paused: boolean
-  blackout: boolean
   weeks: Record<string, number>
   weekly_cap: number
   slots: CalendarSlot[]
@@ -103,12 +102,8 @@ export interface VisitCalendar {
 export interface VisitSettings {
   hours: { start: string; end: string }
   cutoffHours: number
-  blackoutMessage: string
   rulesUpdatedAt: string | null
 }
-
-const DEFAULT_BLACKOUT =
-  'Booking is closed from midnight to 4 AM Mountain Time so the family can rest. Please come back after 4 AM. Thank you!'
 
 /** The public settings the visit pages need. */
 export async function loadVisitSettings(): Promise<VisitSettings> {
@@ -116,17 +111,11 @@ export async function loadVisitSettings(): Promise<VisitSettings> {
     supabase
       .from('settings')
       .select('key, value')
-      .in('key', [
-        'visiting_hours',
-        'cutoff_hours',
-        'blackout',
-        'rules_updated_at',
-      ]),
+      .in('key', ['visiting_hours', 'cutoff_hours', 'rules_updated_at']),
   )
   const v = Object.fromEntries(rows.map(r => [r.key, r.value])) as {
     visiting_hours?: { start?: string; end?: string }
     cutoff_hours?: number
-    blackout?: { message?: string }
     rules_updated_at?: unknown
   }
   return {
@@ -135,7 +124,6 @@ export async function loadVisitSettings(): Promise<VisitSettings> {
       end: v.visiting_hours?.end ?? '19:00',
     },
     cutoffHours: Number(v.cutoff_hours ?? 3),
-    blackoutMessage: v.blackout?.message ?? DEFAULT_BLACKOUT,
     rulesUpdatedAt:
       typeof v.rules_updated_at === 'string' ? v.rules_updated_at : null,
   }

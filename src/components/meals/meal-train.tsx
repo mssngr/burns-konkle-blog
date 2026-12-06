@@ -41,7 +41,6 @@ interface CalSlot {
 interface Calendar {
   slots: CalSlot[]
   paused: boolean
-  blackout: boolean
 }
 
 interface Offer {
@@ -130,7 +129,7 @@ function MealTrainInner({ settings }: { settings: MealSettings }) {
   }, [cal.data, from])
 
   const today = todayMT()
-  const closed = !!cal.data?.blackout || !!cal.data?.paused
+  const closed = !!cal.data?.paused
   const offerMeals = offer?.choices.filter(c => c.destination === 'meal') ?? []
 
   async function submit(e: Event) {
@@ -207,9 +206,6 @@ function MealTrainInner({ settings }: { settings: MealSettings }) {
         </div>
         <MealLegend />
 
-        {cal.data?.blackout && (
-          <Notice tone="warn">{settings.blackoutMessage}</Notice>
-        )}
         {cal.data?.paused && (
           <Notice tone="warn" title="Sign-ups are paused right now">
             <p>
@@ -278,9 +274,6 @@ function MealTrainInner({ settings }: { settings: MealSettings }) {
               asking for the address or stopping by the house.
             </p>
             <ContactFields value={contact} onChange={setContact} />
-            {cal.data?.blackout && (
-              <Notice tone="warn">{settings.blackoutMessage}</Notice>
-            )}
             <ErrorText error={signup.error} />
             <div class="actions">
               <Button

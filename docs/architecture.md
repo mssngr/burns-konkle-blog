@@ -34,7 +34,7 @@ Pages are `.astro` files under `src/pages/` that render a Preact island with `cl
 
 ## Calendar colors
 
-`visit_calendar(p_type, p_from date, p_days)` returns `{ slots: [{ t, s, r }], paused, blackout, weeks, weekly_cap }`: one entry per 15-minute slot inside visiting hours, `s` in `green | yellow | orange | blue | purple | red`, `r` is why it's red (`paused | closed | blocked | week_full`). `meal_calendar(p_from, p_days)` returns `{ slots: [{ date, slot, label, start, end, s, r, name }] }`.
+`visit_calendar(p_type, p_from date, p_days)` returns `{ slots: [{ t, s, r }], paused, weeks, weekly_cap }`: one entry per 15-minute slot inside visiting hours, `s` in `green | yellow | orange | blue | purple | red`, `r` is why it's red (`paused | closed | blocked | week_full`). `meal_calendar(p_from, p_days)` returns `{ slots: [{ date, slot, label, start, end, s, r, name }] }`.
 
 ## Function reference (see migrations for details)
 

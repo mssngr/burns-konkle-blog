@@ -14,19 +14,15 @@ export interface MealSettings {
   slots: MealSlotDef[]
   dietary: string[]
   thanks: string
-  blackoutMessage: string
 }
 
-const DEFAULT_BLACKOUT =
-  'Booking is closed from midnight to 4 AM Mountain Time so the family can rest. Please come back after 4 AM. Thank you!'
-
-/** Slot times, dietary needs, and the blackout message, from public settings. */
+/** Slot times and dietary needs, from public settings. */
 export async function loadMealSettings(): Promise<MealSettings> {
   const rows = await query(
     supabase
       .from('settings')
       .select('key, value')
-      .in('key', ['meal_slots', 'dietary_needs', 'dietary_thanks', 'blackout']),
+      .in('key', ['meal_slots', 'dietary_needs', 'dietary_thanks']),
   )
   const v = Object.fromEntries(
     (rows ?? []).map(r => [r.key, r.value]),
@@ -35,9 +31,6 @@ export async function loadMealSettings(): Promise<MealSettings> {
     slots: (v.meal_slots as MealSlotDef[]) ?? [],
     dietary: (v.dietary_needs as string[]) ?? [],
     thanks: typeof v.dietary_thanks === 'string' ? v.dietary_thanks : '',
-    blackoutMessage:
-      (v.blackout as { message?: string } | undefined)?.message ??
-      DEFAULT_BLACKOUT,
   }
 }
 
