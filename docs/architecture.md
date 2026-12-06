@@ -29,7 +29,8 @@ Pages are `.astro` files under `src/pages/` that render a Preact island with `cl
 - Guests never read tables. They call `SECURITY DEFINER` functions, and anything after the first step takes the unguessable `token` from their private link (`/visits/request/?t=…`, `/meals/signup/?t=…`, `/offer/?t=…`).
 - Family members read tables through RLS policies that require a signed-in account whose email is in `public.family` **and** has been confirmed (a link emailed at sign-up; see `private.is_confirmed()`). Unconfirmed accounts see nothing private and can change nothing. `private.is_family()` / `private.is_admin()`.
 - Guest emails and phones are in `visitor_contacts` (Admins only). Names are in `visitors`. Block notes, outbox, and activity are Admin-only.
-- Public data: settings, rules, booking types, limits, meal dates, offer options, posts, published notes (`published_notes()`), calendar colors (`visit_calendar()`, `meal_calendar()`).
+- Public data: settings, rules, booking types, limits, meal dates, offer options, published notes (`published_notes()`), calendar colors (`visit_calendar()`, `meal_calendar()`).
+- Posts (the Updates page), polls and guesses need a signed-in account: `posts` reads are limited to `authenticated`, and `post_results` / `answer_post` refuse signed-out callers. Post photos live in a public bucket, so anyone holding a photo URL can still open it.
 
 ## Calendar colors
 
