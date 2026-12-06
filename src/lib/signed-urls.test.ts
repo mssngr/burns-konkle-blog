@@ -5,6 +5,7 @@ import {
   unsignedPaths,
   urlsByPath,
   urlsInOrder,
+  withoutExhausted,
 } from '@/lib/signed-urls'
 
 describe('urlsByPath', () => {
@@ -86,5 +87,19 @@ describe('stalePaths', () => {
 
   test('ignores signed paths that are no longer wanted', () => {
     expect(stalePaths([], { old: 0 }, now, TTL, MARGIN)).toEqual([])
+  })
+})
+
+describe('withoutExhausted', () => {
+  test('drops never-signed paths that failed the maximum number of times', () => {
+    const failures = { a: 3, b: 2, c: 5 }
+    expect(withoutExhausted(['a', 'b', 'c', 'd'], {}, failures, 3)).toEqual([
+      'b',
+      'd',
+    ])
+  })
+
+  test('keeps refreshing paths that already have a URL, however often it failed', () => {
+    expect(withoutExhausted(['a'], { a: 1 }, { a: 9 }, 3)).toEqual(['a'])
   })
 })

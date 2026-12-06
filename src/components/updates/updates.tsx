@@ -7,7 +7,12 @@ import {
   safeName,
 } from '@/components/updates/photos'
 import { type FamilyStatus, isFamily, personName, useAuth } from '@/lib/auth'
-import { photosFailed, stalePaths, urlsInOrder } from '@/lib/signed-urls'
+import {
+  photosFailed,
+  stalePaths,
+  urlsInOrder,
+  withoutExhausted,
+} from '@/lib/signed-urls'
 import {
   AppError,
   errorMessage,
@@ -84,6 +89,8 @@ interface PhotoUrls {
 
 /** Re-sign a URL once it is this close to expiring, so it never lapses on screen. */
 const REFRESH_MARGIN_MS = 30 * 60 * 1000
+/** Give up on a path that has never signed after this many failed attempts. */
+const MAX_SIGN_FAILURES = 3
 /** How often an open tab checks for URLs nearing expiry. */
 const REFRESH_CHECK_MS = 5 * 60 * 1000
 
@@ -99,36 +106,65 @@ function usePhotoUrls(paths: string[]): PhotoUrls {
   const [failed, setFailed] = useState(false)
   const signedAt = useRef<Record<string, number>>({})
   const inFlight = useRef(new Set<string>())
+  // Failed attempts per path; cleared when the feed's paths change.
+  const failures = useRef<Record<string, number>>({})
   const wanted = useRef(paths)
   wanted.current = paths
   const key = paths.join('|')
 
   // Stable (refs only) so the timer and listener always call the latest logic.
   const refresh = useCallback(() => {
-    const due = stalePaths(
-      wanted.current,
+    const due = withoutExhausted(
+      stalePaths(
+        wanted.current,
+        signedAt.current,
+        Date.now(),
+        PHOTO_URL_SECONDS * 1000,
+        REFRESH_MARGIN_MS,
+      ),
       signedAt.current,
-      Date.now(),
-      PHOTO_URL_SECONDS * 1000,
-      REFRESH_MARGIN_MS,
+      failures.current,
+      MAX_SIGN_FAILURES,
     ).filter(p => !inFlight.current.has(p))
     if (!due.length) return
     const requestedAt = Date.now()
+    // Captured now so a request that outlives a change of paths can't charge
+    // its failures to the fresh counts.
+    const counts = failures.current
+    const countFailure = (p: string) => {
+      counts[p] = (counts[p] ?? 0) + 1
+    }
+    // True while any wanted photo has failed to sign and still has no URL, even
+    // one that is no longer retried.
+    const anyUnsigned = () =>
+      wanted.current.some(
+        p =>
+          signedAt.current[p] === undefined && (failures.current[p] ?? 0) > 0,
+      )
     for (const p of due) inFlight.current.add(p)
     signedPhotoUrlMap(BUCKET, due)
       .then(m => {
-        for (const p of Object.keys(m)) signedAt.current[p] = requestedAt
+        const missed = due.filter(p => !(p in m))
+        for (const p of due) if (p in m) signedAt.current[p] = requestedAt
+        for (const p of missed) countFailure(p)
         setByPath(prev => ({ ...prev, ...m }))
-        setFailed(false)
+        setFailed(anyUnsigned())
       })
-      .catch(() => setFailed(true))
+      .catch(() => {
+        for (const p of due) countFailure(p)
+        setFailed(anyUnsigned())
+      })
       .finally(() => {
         for (const p of due) inFlight.current.delete(p)
       })
   }, [])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
-  useEffect(refresh, [key])
+  useEffect(() => {
+    failures.current = {}
+    setFailed(false)
+    refresh()
+  }, [key])
 
   useEffect(() => {
     const onVisible = () => {
