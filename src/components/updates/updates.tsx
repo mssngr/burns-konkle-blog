@@ -7,10 +7,11 @@ import {
   safeName,
 } from '@/components/updates/photos'
 import { type FamilyStatus, isFamily, personName, useAuth } from '@/lib/auth'
-import { photosFailed, unsignedPaths, urlsInOrder } from '@/lib/signed-urls'
+import { photosFailed, stalePaths, urlsInOrder } from '@/lib/signed-urls'
 import {
   AppError,
   errorMessage,
+  PHOTO_URL_SECONDS,
   query,
   rpc,
   signedPhotoUrlMap,
@@ -81,36 +82,66 @@ interface PhotoUrls {
   failed: boolean
 }
 
+/** Re-sign a URL once it is this close to expiring, so it never lapses on screen. */
+const REFRESH_MARGIN_MS = 30 * 60 * 1000
+/** How often an open tab checks for URLs nearing expiry. */
+const REFRESH_CHECK_MS = 5 * 60 * 1000
+
 /**
  * Signed URLs for every photo in the feed (the bucket is private), fetched in
- * one request per change to the set of paths and only for paths not yet signed.
+ * one request per check, only for paths that are unsigned or nearing expiry.
+ * Checks run when the paths change, on a timer, and when the tab becomes
+ * visible again (background timers are throttled). A refreshed URL replaces
+ * the old one only when it arrives, so photos never blank out meanwhile.
  */
 function usePhotoUrls(paths: string[]): PhotoUrls {
   const [byPath, setByPath] = useState<Record<string, string>>({})
   const [failed, setFailed] = useState(false)
-  // Read inside the effect so it sees the latest map without re-running on every
-  // new URL (the effect is keyed by the paths only).
-  const signed = useRef(byPath)
-  signed.current = byPath
+  const signedAt = useRef<Record<string, number>>({})
+  const inFlight = useRef(new Set<string>())
+  const wanted = useRef(paths)
+  wanted.current = paths
   const key = paths.join('|')
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
-  useEffect(() => {
-    const missing = unsignedPaths(paths, signed.current)
-    if (!missing.length) return
-    let live = true
-    signedPhotoUrlMap(BUCKET, missing)
+
+  // Stable (refs only) so the timer and listener always call the latest logic.
+  const refresh = useRef(() => {
+    const due = stalePaths(
+      wanted.current,
+      signedAt.current,
+      Date.now(),
+      PHOTO_URL_SECONDS * 1000,
+      REFRESH_MARGIN_MS,
+    ).filter(p => !inFlight.current.has(p))
+    if (!due.length) return
+    const requestedAt = Date.now()
+    for (const p of due) inFlight.current.add(p)
+    signedPhotoUrlMap(BUCKET, due)
       .then(m => {
-        if (!live) return
+        for (const p of Object.keys(m)) signedAt.current[p] = requestedAt
         setByPath(prev => ({ ...prev, ...m }))
         setFailed(false)
       })
-      .catch(() => {
-        if (live) setFailed(true)
+      .catch(() => setFailed(true))
+      .finally(() => {
+        for (const p of due) inFlight.current.delete(p)
       })
-    return () => {
-      live = false
+  }).current
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
+  useEffect(refresh, [key])
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh()
     }
-  }, [key])
+    const timer = setInterval(refresh, REFRESH_CHECK_MS)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [refresh])
+
   return { byPath, failed }
 }
 

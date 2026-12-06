@@ -40,3 +40,21 @@ export function photosFailed(
 ): boolean {
   return failed && unsignedPaths(paths, byPath).length > 0
 }
+
+/**
+ * Distinct `paths` whose URL is missing, expired, or within `marginMs` of
+ * expiring, in first-seen order. `signedAt` holds the ms timestamp each path
+ * was signed at; `ttlMs` is how long a signed URL stays valid.
+ */
+export function stalePaths(
+  paths: string[],
+  signedAt: Record<string, number>,
+  now: number,
+  ttlMs: number,
+  marginMs: number,
+): string[] {
+  return [...new Set(paths)].filter(p => {
+    const at = signedAt[p]
+    return at === undefined || now >= at + ttlMs - marginMs
+  })
+}
