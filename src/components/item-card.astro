@@ -10,7 +10,12 @@ interface Props {
   item: Item
 }
 const { item } = Astro.props
-const search = [item.name, ...item.options, item.make ?? '', item.group ? 'group gift' : '']
+const search = [
+  item.name,
+  ...item.options,
+  item.make ?? '',
+  item.group ? 'group gift' : '',
+]
   .join(' ')
   .toLowerCase()
 const makeKey = handmadeKey(item.id)

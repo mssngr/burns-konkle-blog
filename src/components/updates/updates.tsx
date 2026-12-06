@@ -25,6 +25,8 @@ import {
   Loading,
   loadContact,
   Modal,
+  Notice,
+  site,
   TextArea,
   useAction,
   useAsync,
@@ -113,7 +115,25 @@ async function fetchPosts(before?: string): Promise<Post[]> {
 
 // ------------------------------------------------------------------ feed
 
+/** The feed is private to signed-in accounts; everyone else is sent to sign in. */
 export function Updates() {
+  const { loading, session } = useAuth()
+  if (loading) return <Loading />
+  if (!session) {
+    const next = encodeURIComponent(location.pathname + location.search)
+    return (
+      <Notice title="Please sign in to see the updates">
+        <p>
+          <a href={`${site('signin/')}?next=${next}`}>Sign in</a> or make an
+          account to read news and photos from the family.
+        </p>
+      </Notice>
+    )
+  }
+  return <Feed />
+}
+
+function Feed() {
   const auth = useAuth()
   const family = isFamily(auth.family) ? auth.family : null
   const [responder] = useState(responderId)
