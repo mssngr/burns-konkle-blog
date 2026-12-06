@@ -7,7 +7,7 @@ import {
   safeName,
 } from '@/components/updates/photos'
 import { type FamilyStatus, isFamily, personName, useAuth } from '@/lib/auth'
-import { unsignedPaths, urlsInOrder } from '@/lib/signed-urls'
+import { photosFailed, unsignedPaths, urlsInOrder } from '@/lib/signed-urls'
 import {
   AppError,
   errorMessage,
@@ -88,6 +88,8 @@ interface PhotoUrls {
 function usePhotoUrls(paths: string[]): PhotoUrls {
   const [byPath, setByPath] = useState<Record<string, string>>({})
   const [failed, setFailed] = useState(false)
+  // Read inside the effect so it sees the latest map without re-running on every
+  // new URL (the effect is keyed by the paths only).
   const signed = useRef(byPath)
   signed.current = byPath
   const key = paths.join('|')
@@ -320,7 +322,7 @@ function PostCard({
         ? 'Guessing game'
         : null
 
-  const photosFailed = photos.failed && post.photos.some(p => !photos.byPath[p])
+  const cardFailed = photosFailed(photos.failed, post.photos, photos.byPath)
 
   async function remove() {
     if (!(await confirm.ask('Delete this post? This can’t be undone.'))) return
@@ -354,7 +356,7 @@ function PostCard({
         urls={urlsInOrder(post.photos, photos.byPath)}
         alt={post.title || `Update from ${personName(post.author)}`}
       />
-      {photosFailed && (
+      {cardFailed && (
         <p class="ff-error">Photos couldn’t load. Try refreshing the page.</p>
       )}
       {post.kind === 'poll' && post.game && (
@@ -724,7 +726,11 @@ function Composer({
   const [body, setBody] = useState(post?.body ?? '')
   const [kept, setKept] = useState<string[]>(post?.photos ?? [])
   const keptUrls = photos?.byPath ?? {}
-  const keptFailed = !!photos?.failed && !!post?.photos.some(p => !keptUrls[p])
+  const keptFailed = photosFailed(
+    !!photos?.failed,
+    post?.photos ?? [],
+    keptUrls,
+  )
   const [files, setFiles] = useState<File[]>([])
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [question, setQuestion] = useState(post?.game?.question ?? '')
