@@ -128,9 +128,19 @@ function usePhotoUrls(paths: string[]): PhotoUrls {
     ).filter(p => !inFlight.current.has(p))
     if (!due.length) return
     const requestedAt = Date.now()
+    // Captured now so a request that outlives a change of paths can't charge
+    // its failures to the fresh counts.
+    const counts = failures.current
     const countFailure = (p: string) => {
-      failures.current[p] = (failures.current[p] ?? 0) + 1
+      counts[p] = (counts[p] ?? 0) + 1
     }
+    // True while any wanted photo has failed to sign and still has no URL, even
+    // one that is no longer retried.
+    const anyUnsigned = () =>
+      wanted.current.some(
+        p =>
+          signedAt.current[p] === undefined && (failures.current[p] ?? 0) > 0,
+      )
     for (const p of due) inFlight.current.add(p)
     signedPhotoUrlMap(BUCKET, due)
       .then(m => {
@@ -138,11 +148,11 @@ function usePhotoUrls(paths: string[]): PhotoUrls {
         for (const p of due) if (p in m) signedAt.current[p] = requestedAt
         for (const p of missed) countFailure(p)
         setByPath(prev => ({ ...prev, ...m }))
-        setFailed(missed.length > 0)
+        setFailed(anyUnsigned())
       })
       .catch(() => {
         for (const p of due) countFailure(p)
-        setFailed(true)
+        setFailed(anyUnsigned())
       })
       .finally(() => {
         for (const p of due) inFlight.current.delete(p)
@@ -152,6 +162,7 @@ function usePhotoUrls(paths: string[]): PhotoUrls {
   // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the joined paths
   useEffect(() => {
     failures.current = {}
+    setFailed(false)
     refresh()
   }, [key])
 
