@@ -49,4 +49,4 @@ Errors raised with `errcode = 'P0001'` carry a sentence meant for the person; `r
 
 `pg_cron` runs `private.run_scheduler()` every minute (expire unfinished requests and sign-ups, reminders), then `private.kick_outbox()`, which calls the `send-outbox` function when emails are queued.
 
-A second job, `phone-reminders`, runs `private.kick_phone_reminders()` every minute and calls the `phone-reminders` function when a call is due. Unanswered calls are tried 3 times, 2 minutes apart, then the reminder is emailed through the outbox.
+A second job, `phone-reminders`, runs `private.kick_phone_reminders()` every minute and calls the `phone-reminders` function when a call is due. He presses a key to confirm. A call nobody confirms is tried 3 times, a few minutes apart, then the reminder is emailed through the outbox.

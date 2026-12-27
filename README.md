@@ -74,7 +74,7 @@ bun dev                 # http://localhost:4321
 
 7. **Open Meal Train dates** and turn off the test-mode banner (Settings → General) once the family is done testing. Settings → Test data clears practice bookings.
 
-8. **Phone call reminders** (optional, for Gabriel; nothing on the site uses them). A Telnyx account with one US number, then:
+8. **Phone call reminders** (optional, for Gabriel; nothing on the site uses them). A Telnyx account with one US number, a small prepaid balance and auto-recharge **off** (that balance is the real limit if the key ever leaks), then:
 
    ```sh
    supabase functions deploy phone-reminders --no-verify-jwt
