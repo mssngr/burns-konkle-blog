@@ -1,6 +1,6 @@
 -- Tests for 20261227000100_phone_reminders.sql. Run with `supabase test db`.
 begin;
-select plan(27);
+select plan(29);
 
 update public.family set email = 'gabriel@example.test' where person = 'gabriel';
 
@@ -54,7 +54,14 @@ select private.schedule_call(now() + interval '1 hour', 'one');
 select private.schedule_call(now() + interval '1 hour', 'two');
 select is_empty($$select * from public.claim_phone_reminder(pg_temp.secret())$$, 'nothing is called early');
 
+create function pg_temp.wakes() returns int language sql as
+  $$ select count(*)::int from net.http_request_queue where url like '%/functions/v1/phone-reminders' $$;
+select private.kick_phone_reminders();
+select is(pg_temp.wakes(), 0, 'the function sleeps while nothing is due');
+
 select pg_temp.make_due('one', '2 minutes'), pg_temp.make_due('two');
+select private.kick_phone_reminders();
+select is(pg_temp.wakes(), 1, 'and is woken when a call is due');
 select results_eq($$select message from public.claim_phone_reminder(pg_temp.secret())$$, $$values ('one')$$, 'the earliest due reminder goes first');
 select is_empty($$select * from public.claim_phone_reminder(pg_temp.secret())$$, 'one call at a time');
 
