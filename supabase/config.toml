@@ -419,3 +419,7 @@ enabled = true
 # Called every minute by pg_cron; checks a shared secret instead of a user JWT.
 [functions.send-outbox]
 verify_jwt = false
+
+# Called by pg_cron with the same shared secret, and by Telnyx with a one-time attempt id.
+[functions.phone-reminders]
+verify_jwt = false

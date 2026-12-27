@@ -74,4 +74,13 @@ bun dev                 # http://localhost:4321
 
 7. **Open Meal Train dates** and turn off the test-mode banner (Settings → General) once the family is done testing. Settings → Test data clears practice bookings.
 
+8. **Phone call reminders** (optional, for Gabriel; nothing on the site uses them). A Telnyx account with one US number, then:
+
+   ```sh
+   supabase functions deploy phone-reminders --no-verify-jwt
+   supabase secrets set TELNYX_API_KEY=… REMINDER_PHONE_TO=+1…
+   ```
+
+   Schedule one from the SQL editor: `select private.schedule_call('2027-01-04 16:00 America/Denver', 'Time to leave for the airport');`
+
 Later schema changes: add a file to `supabase/migrations/` and run `supabase db push`.

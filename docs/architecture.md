@@ -21,6 +21,7 @@ Decisions that differ from the spec:
 | `src/styles/app.css` | Shell and shared classes: `.page`, `.page-narrow`, `.page-wide`, `.card`, `.cards`, `.stack`, `.row`, `.spread`, `.form-grid`, `.input`, `.actions`, `.btn-*`, `.notice-*`, `.pill-*`, `.st-<color>` (the six calendar colors), `.legend`, `.table`, `.modal`, `.meta`, `.muted`, `.small`. |
 | `supabase/migrations/` | Schema, privacy (RLS), and every action as a Postgres function. |
 | `supabase/functions/send-outbox/` | Sends queued emails via Resend. |
+| `supabase/functions/phone-reminders/` | Rings Gabriel's phone with a scheduled spoken reminder via Telnyx. Not part of the site. |
 
 Pages are `.astro` files under `src/pages/` that render a Preact island with `client:only="preact"` (everything is per-viewer, so nothing is pre-rendered). Module-specific CSS goes in `src/styles/<module>.css`, imported from the page.
 
@@ -47,3 +48,5 @@ Errors raised with `errcode = 'P0001'` carry a sentence meant for the person; `r
 ## Scheduled jobs
 
 `pg_cron` runs `private.run_scheduler()` every minute (expire unfinished requests and sign-ups, reminders), then `private.kick_outbox()`, which calls the `send-outbox` function when emails are queued.
+
+A second job, `phone-reminders`, runs `private.kick_phone_reminders()` every minute and calls the `phone-reminders` function when a call is due. Unanswered calls are tried 3 times, 2 minutes apart, then the reminder is emailed through the outbox.
