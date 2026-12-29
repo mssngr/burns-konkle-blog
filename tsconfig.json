@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "supabase/functions", "src/**/*.test.ts"],
+  "exclude": ["dist", "supabase/functions", "src/**/*.test.ts", "scripts/**/*.test.ts"],
   "compilerOptions": {
     "paths": { "@/*": ["./src/*"] },
     "jsx": "react-jsx",

@@ -6,6 +6,11 @@ on:
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+    inputs:
+      database:
+        description: Run the database step even if no database files changed (it only applies what's missing)
+        type: boolean
+        default: false
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -21,6 +26,7 @@ concurrency:
 
 env:
   BUILD_PATH: "." # default value when not using subfolders
+  SUPABASE_PROJECT_REF: qtqbieoqddytzptofoil # not a secret: it's in the site's public URL
 
 jobs:
   build:
@@ -60,11 +66,56 @@ jobs:
         with:
           path: ${{ env.BUILD_PATH }}/dist
 
+  # Applies new migrations before the site that needs them goes live. If this
+  # fails, the site isn't published, so the two can't drift apart.
+  database:
+    name: Update database
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to find the last published commit
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Check for database changes
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCED: ${{ inputs.database }}
+        run: |
+          last_published=$(gh run list --workflow astro.yml --branch main --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // ""')
+          changed=$(scripts/database-changed.sh "$last_published")
+          if [[ "$FORCED" == "true" ]]; then changed=true; fi
+          echo "Last published commit: ${last_published:-none}. Database step needed: $changed"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - name: Setup Supabase CLI
+        if: steps.check.outputs.changed == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.1.0
+      - name: Apply new migrations
+        if: steps.check.outputs.changed == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [[ -z "$SUPABASE_ACCESS_TOKEN" ]]; then
+            echo "::error::The SUPABASE_ACCESS_TOKEN secret is missing. See README, Production setup."
+            exit 1
+          fi
+          supabase db push --remote="$SUPABASE_PROJECT_REF" --yes
+
   deploy:
+    # `database` is skipped on a manual run from another branch; that may still publish.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.database.result == 'success' || needs.database.result == 'skipped') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
+    needs: [build, database]
     runs-on: ubuntu-latest
     name: Deploy
     steps:
