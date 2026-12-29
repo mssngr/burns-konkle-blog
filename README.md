@@ -72,6 +72,8 @@ bun dev                 # http://localhost:4321
 
 6. **GitHub** → Settings → Secrets and variables → Actions → Variables: add `PUBLIC_SUPABASE_URL` (`https://<project-ref>.supabase.co`) and `PUBLIC_SUPABASE_ANON_KEY` (the project's anon/publishable key). Pushing to `main` deploys.
 
+   Under **Secrets** on the same page, add `SUPABASE_ACCESS_TOKEN`, so merges can update the database. Make it at [Account → Access Tokens](https://supabase.com/dashboard/account/tokens), limited to this project, with **Database** on Read and write, and **Connection pooling** and **Project settings** on Read only. To test it, run "Deploy Astro site to Pages" from the Actions tab with the database box ticked.
+
 7. **Open Meal Train dates** and turn off the test-mode banner (Settings → General) once the family is done testing. Settings → Test data clears practice bookings.
 
 8. **Phone call reminders** (optional, for Gabriel; nothing on the site uses them). A Telnyx account with one US number, a small prepaid balance and auto-recharge **off** (that balance is the real limit if the key ever leaks), then:
@@ -83,4 +85,8 @@ bun dev                 # http://localhost:4321
 
    Schedule one from the SQL editor: `select private.schedule_call('2027-01-04 16:00 America/Denver', 'Time to leave for the airport');`
 
-Later schema changes: add a file to `supabase/migrations/` and run `supabase db push`.
+Later schema changes: add a file to `supabase/migrations/`, dated after the newest one. Merging it to `main` applies it to the live database, then publishes the site. Merges that don't touch `supabase/migrations/` skip the database. If the database step fails, the site isn't published; fix it and re-run the workflow.
+
+Never edit, rename or delete a migration that has been applied: an edit is silently ignored (only file versions are compared), and a missing file stops publishing. To change or undo one, add a new migration.
+
+Edge Functions aren't covered: after changing one, run `supabase functions deploy <name> --no-verify-jwt`.
