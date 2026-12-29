@@ -87,4 +87,6 @@ bun dev                 # http://localhost:4321
 
 Later schema changes: add a file to `supabase/migrations/`, dated after the newest one. Merging it to `main` applies it to the live database, then publishes the site. Merges that don't touch `supabase/migrations/` skip the database. If the database step fails, the site isn't published; fix it and re-run the workflow.
 
+Never edit, rename or delete a migration that has been applied: an edit is silently ignored (only file versions are compared), and a missing file stops publishing. To change or undo one, add a new migration.
+
 Edge Functions aren't covered: after changing one, run `supabase functions deploy <name> --no-verify-jwt`.
