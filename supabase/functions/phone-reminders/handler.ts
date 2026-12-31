@@ -14,7 +14,7 @@ export type Backend = {
 const hangUp = () => texml('<Response><Hangup/></Response>')
 const texml = (body: string) => new Response(body, { headers: { 'Content-Type': 'application/xml' } })
 
-/** Telnyx reports in the query string or in a form, depending on a setting of its calling app (GET by default). */
+/** Real calls report by GET, in the query string. A setting of the Telnyx calling app can make it a POSTed form. */
 async function pressedDigits(req: Request) {
   const fields = req.method === 'GET' ? new URL(req.url).searchParams : await req.formData()
   return fields.get('Digits')
