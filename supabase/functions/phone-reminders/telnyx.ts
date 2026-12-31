@@ -42,6 +42,8 @@ export function reminderTexml(message: string, confirmUrl: string) {
   ].join('')
 }
 
+export const CONFIRMED_TEXML = '<Response><Say voice="Polly.Joanna">Thank you. Goodbye.</Say><Hangup/></Response>'
+
 /** Telnyx answered and said no, so the call was certainly not placed. */
 export class Refused extends Error {}
 
