@@ -81,14 +81,14 @@ describe('when the database wakes it', () => {
 })
 
 describe.each(Object.entries(KEY_PRESSES))('when Telnyx reports a key press by %s', (_method, keyPress) => {
-  test('confirms the reminder and hangs up without a word', async () => {
+  test('confirms the reminder and says goodbye', async () => {
     const { backend, calls } = fakeBackend()
     const reply = await handle(backend, keyPress({ Digits: '1' }))
     expect(calls).toEqual([['confirm', 'abc']])
-    expect(await reply.text()).toBe('<Response><Hangup/></Response>')
+    expect(await reply.text()).toContain('Thank you. Goodbye.')
   })
 
-  test('a key press that could not be saved is an error, because silence means saved', async () => {
+  test('a key press that could not be saved is an error, never a thank-you', async () => {
     const { backend } = fakeBackend({
       confirm: async () => {
         throw new Error('database unavailable')
@@ -101,6 +101,6 @@ describe.each(Object.entries(KEY_PRESSES))('when Telnyx reports a key press by %
     const { backend, calls } = fakeBackend()
     const reply = await handle(backend, keyPress(fields))
     expect(calls).toEqual([])
-    expect(await reply.text()).toContain('<Hangup/>')
+    expect(await reply.text()).toBe('<Response><Hangup/></Response>')
   })
 })

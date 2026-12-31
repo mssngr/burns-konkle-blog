@@ -1,5 +1,5 @@
 // Decides what a request to this function means. Free of Deno and database code, like telnyx.ts.
-import { Refused } from './telnyx.ts'
+import { CONFIRMED_TEXML, Refused } from './telnyx.ts'
 
 type Reminder = { attempt: string; message: string }
 
@@ -11,9 +11,8 @@ export type Backend = {
   call: (reminder: Reminder) => Promise<void>
 }
 
-/** Silent, because Telnyx repeats its automated-call notice whenever a call starts speaking again. */
-const hangUp = () =>
-  new Response('<Response><Hangup/></Response>', { headers: { 'Content-Type': 'application/xml' } })
+const hangUp = () => texml('<Response><Hangup/></Response>')
+const texml = (body: string) => new Response(body, { headers: { 'Content-Type': 'application/xml' } })
 
 /** Real calls report by GET, in the query string. A setting of the Telnyx calling app can make it a POSTed form. */
 async function pressedDigits(req: Request) {
@@ -23,8 +22,9 @@ async function pressedDigits(req: Request) {
 
 /** A key was pressed during a call. The attempt id is known only to Telnyx and to the database. */
 async function handleKeyPress(backend: Backend, req: Request, attempt: string) {
-  if (await pressedDigits(req)) await backend.confirm(attempt)
-  return hangUp()
+  if (!(await pressedDigits(req))) return hangUp()
+  await backend.confirm(attempt)
+  return texml(CONFIRMED_TEXML)
 }
 
 async function callDueReminder(backend: Backend, req: Request) {
