@@ -30,7 +30,7 @@ const SPENDING_LIMITS = {
 const escapeXml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-/** What the call says. Pressing any key posts to `confirmUrl`; voicemail never does. */
+/** What the call says. Pressing any key sends it to `confirmUrl`; voicemail presses none. */
 export function reminderTexml(message: string, confirmUrl: string) {
   const say = (text: string) => `<Say voice="Polly.Joanna">${escapeXml(text)}</Say>`
   return [
