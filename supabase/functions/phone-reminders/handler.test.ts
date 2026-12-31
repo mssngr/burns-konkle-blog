@@ -23,8 +23,13 @@ function fakeBackend(overrides: Partial<Backend> = {}) {
 }
 
 const wake = (secret: string) => new Request(URL_, { method: 'POST', headers: { 'x-cron-secret': secret } })
-const keyPress = (fields: Record<string, string>) =>
-  new Request(`${URL_}?attempt=abc`, { method: 'POST', body: new URLSearchParams(fields) })
+
+// Telnyx uses whichever method its calling app is set to. A real call sent GET.
+const KEY_PRESSES = {
+  GET: (fields: Record<string, string>) => new Request(`${URL_}?${new URLSearchParams({ attempt: 'abc', ...fields })}`),
+  POST: (fields: Record<string, string>) =>
+    new Request(`${URL_}?attempt=abc`, { method: 'POST', body: new URLSearchParams(fields) }),
+}
 
 describe('when the database wakes it', () => {
   test('places the call for the due reminder', async () => {
@@ -75,7 +80,7 @@ describe('when the database wakes it', () => {
   })
 })
 
-describe('when Telnyx reports a key press', () => {
+describe.each(Object.entries(KEY_PRESSES))('when Telnyx reports a key press by %s', (_method, keyPress) => {
   test('confirms the reminder and says goodbye', async () => {
     const { backend, calls } = fakeBackend()
     const reply = await handle(backend, keyPress({ Digits: '1' }))
@@ -83,9 +88,9 @@ describe('when Telnyx reports a key press', () => {
     expect(await reply.text()).toContain('Goodbye')
   })
 
-  test('no digits is not a confirmation', async () => {
+  test.each([{ Digits: '' }, {}])('no digits is not a confirmation: %j', async fields => {
     const { backend, calls } = fakeBackend()
-    const reply = await handle(backend, keyPress({ Digits: '' }))
+    const reply = await handle(backend, keyPress(fields))
     expect(calls).toEqual([])
     expect(await reply.text()).toContain('<Hangup/>')
   })

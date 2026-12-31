@@ -14,10 +14,15 @@ export type Backend = {
 const hangUp = () => texml('<Response><Hangup/></Response>')
 const texml = (body: string) => new Response(body, { headers: { 'Content-Type': 'application/xml' } })
 
+/** Real calls report by GET, in the query string. A setting of the Telnyx calling app can make it a POSTed form. */
+async function pressedDigits(req: Request) {
+  const fields = req.method === 'GET' ? new URL(req.url).searchParams : await req.formData()
+  return fields.get('Digits')
+}
+
 /** A key was pressed during a call. The attempt id is known only to Telnyx and to the database. */
 async function handleKeyPress(backend: Backend, req: Request, attempt: string) {
-  const digits = (await req.formData()).get('Digits')
-  if (!digits) return hangUp()
+  if (!(await pressedDigits(req))) return hangUp()
   await backend.confirm(attempt)
   return texml(CONFIRMED_TEXML)
 }
